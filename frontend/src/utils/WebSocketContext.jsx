@@ -57,13 +57,26 @@ useEffect(()=>{
           const roomId= data.roomId;
           if(roomId === currentRoomRef.current?.roomId){
             data.status="SEEN"
-queryClient.setQueryData(
-       ["chatroom",roomId],
-       (old)=>({
-        ...old,
-        messages:[...(old?.messages ?? []),data],
-       })
-    )
+         queryClient.setQueryData(
+           ["chatroom", roomId],
+           (old) => {
+             const messages = old?.messages ?? [];
+             const existingIndex = messages.findIndex((message) =>
+               (data.clientTempId && message.clientTempId === data.clientTempId) ||
+               (data.messageId && message.messageId === data.messageId)
+             );
+             const nextMessages = [...messages];
+             if (existingIndex >= 0) {
+               nextMessages[existingIndex] = {
+                 ...nextMessages[existingIndex],
+                 ...data,
+               };
+             } else {
+               nextMessages.push(data);
+             }
+             return { ...(old ?? {}), messages: nextMessages };
+           }
+         )
 
     // set last message for the sender also 
     queryClient.setQueryData(

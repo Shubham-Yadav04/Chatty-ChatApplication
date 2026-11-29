@@ -17,7 +17,9 @@ function ChatMessages() {
   return {
     messages,
     unseenMessages: messages.filter(
-      msg => (msg.senderId!== user?.userId )&& msg.status === "DELIVERED" || msg.status==="SENT"
+      msg =>
+        msg.senderId !== user?.userId &&
+        (msg.status === "DELIVERED" || msg.status === "SENT")
     )
   };
   };

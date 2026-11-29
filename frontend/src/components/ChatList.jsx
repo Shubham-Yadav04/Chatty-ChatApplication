@@ -2,11 +2,11 @@ import React from 'react'
 import Profiles from '././Profiles'
 import { useQuery } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
-import {motion} from "motion/react"
+import {motion as Motion} from "motion/react"
 import axios from 'axios';
 function ChatList() { 
 const user = useSelector(state=>state.user.user);
-const userId=user.userId;
+const userId=user?.userId;
  const fetchChatrooms = async (userId) => {
       const response = await axios.get(`${import.meta.env.VITE_BACKEND_URI}chatroom/user/${userId}`, {
         withCredentials: true,
@@ -23,34 +23,48 @@ const {isLoading,isError,data:chatList=[]}=useQuery({
   retry:2,
   staleTime:Infinity
 })
+const selfChatRoom = chatList.find((chat) =>
+  chat.participants?.length === 1 &&
+  chat.participants[0].userId === userId
+);
 
 if(isLoading) return <div className='w-full h-full flex justify-center items-center '>  loading chats ...</div>
 if(isError) return <div className='w-full h-full flex justify-center items-center '> Error occured try again</div>
   return (
  
     !user?
-    <motion.div className='h-full w-full flex justify-center items-center text-black font-bold  overflow-hidden'
+    <Motion.div className='h-full w-full flex justify-center items-center text-black font-bold  overflow-hidden'
     initial={{opacity:0 ,x:-50}} animate={{opacity:1,x:0}} exit={{opacity:0,x:-50}}
     
-    > Loading ....</motion.div>
+    > Loading ....</Motion.div>
     
     :
-     <motion.div className='w-full h-full flex flex-col pt-4 px-3'
+     <Motion.div className='w-full h-full flex flex-col pt-4 px-3'
       initial={{opacity:0 ,y:-10}} animate={{opacity:1,y:0}} transition={{duration:.7}}
       >
       <h1 className='text-4xl  md:text-[3vw] font-bold text-black px-4'>Chats</h1>
       <div className='h-fit py-4 overflow-y-auto overflow-x-hidden flex flex-col gap-3'>
-        <Profiles username={"Myself"} msg={"hi billionaire what's the pln"} profilePic={user.profilePic} />
-      {
-    chatList.length>0?chatList.map((chatProfile, index) => {
-        const freind= chatProfile.participants?.filter((u)=>u.userId!=user.userId)[0]
+        <Profiles
+          username="Myself"
+          msg={selfChatRoom?.lastMessage ?? "Message yourself"}
+          profilePic={user.profilePic}
+          userId={userId}
+          roomId={selfChatRoom?.roomId}
+          isSelfChat
+          unreadMessageCount={selfChatRoom?.unreadMessageCount ?? 0}
+        />
+      {chatList.filter((chat) => !(
+      chat.participants?.length === 1 &&
+      chat.participants[0].userId === userId
+    )).map((chatProfile) => {
+        const freind= chatProfile.participants?.find((u)=>u.userId !== user.userId)
+        if (!freind) return null;
         return(
-        <Profiles key={index} username={freind.username} unreadMessageCount={chatProfile.unreadMessageCount} roomId={chatProfile.roomId} msg={chatProfile.lastMessage} userId={freind.userId} profilePic={freind.profilePic}/>
+        <Profiles key={chatProfile.roomId} username={freind.username} unreadMessageCount={chatProfile.unreadMessageCount} roomId={chatProfile.roomId} msg={chatProfile.lastMessage} userId={freind.userId} profilePic={freind.profilePic}/>
         )
-      } ):<></>
-    }
+      })}
       </div>
-    </motion.div>
+    </Motion.div>
 
   )
   
