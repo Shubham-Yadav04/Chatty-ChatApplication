@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -67,7 +68,7 @@ public List<ChatRoomDTO> getUserChatRooms(String userId) {
                room.getCreatedAt(),
                // @BatchSize handles this perfectly on the first pass loop!
                room.getParticipants().stream().map(ChatRoomDTO.UserSummaryDTO::new).toList(),
-               room.getLastMessage().getMessage(),
+               room.getLastMessage() == null ? null : room.getLastMessage().getMessage(),
                unreadCountsMap.getOrDefault(room.getId(), 0L) // Merging your batch count
        )).toList();
    } catch (RuntimeException e) {
@@ -79,6 +80,13 @@ public ChatRoom getChatroom(String id){
     return chatRoomRepository.findById(id).orElseGet(()->null);
 }
 
+public boolean isParticipant(String roomId, String userId) {
+    return chatRoomRepository.isParticipant(roomId, userId);
+}
+
+public Optional<ChatRoom> findSelfChatRoom(String userId) {
+    return chatRoomRepository.findSelfChatRoom(userId);
+}
 
 public ChatRoom createChatRoom(ChatRoom chatRoom){
     try{
@@ -92,7 +100,7 @@ public ChatRoom createChatRoom(ChatRoom chatRoom){
 public MessageDTO messageToDTOConvertor(Message message){
     return MessageDTO.builder().
     receiverId(message.getReceiver().getUserId())
-            .roomId(message.getChatroom().getRoomId())
+            .roomId(message.getChatroom().getId())
             .content(message.getMessage())
             .senderId(message.getSender().getUserId())
             .receiverName(message.getReceiver().getUsername())

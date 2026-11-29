@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class UserService {
@@ -22,6 +23,9 @@ public class UserService {
 
     public User getUser( String userId){
         return userRepository.findById(userId).get();
+    }
+    public Optional<User> findUser(String userId) {
+        return userRepository.findById(userId);
     }
     public User getUserByEmail( String email){
         return userRepository.getUserByEmail(email);

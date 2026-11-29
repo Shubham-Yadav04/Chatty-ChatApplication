@@ -16,10 +16,25 @@ public interface MessageRepository extends JpaRepository<Message,String> {
     @Query("""
     UPDATE Message m
     SET m.status = :status
-    WHERE m.id IN :ids
+    WHERE m.messageId = :messageId
+      AND m.receiver.userId = :receiverId
 """)
-    void updateStatusByIds(
+    int updateStatusByIdAndReceiver(
+            @Param("messageId") String messageId,
+            @Param("status") MessageStatus status,
+            @Param("receiverId") String receiverId
+    );
+
+    @Modifying
+    @Query("""
+    UPDATE Message m
+    SET m.status = :status
+    WHERE m.messageId IN :ids
+      AND m.receiver.userId = :receiverId
+""")
+    int updateStatusByIdsAndReceiver(
             @Param("ids") List<String> ids,
-            @Param("status") MessageStatus status
+            @Param("status") MessageStatus status,
+            @Param("receiverId") String receiverId
     );
 }

@@ -3,6 +3,7 @@ package com.shubham.chat_server.filter;
 import com.shubham.chat_server.DTO.CustomPrincipal;
 import com.shubham.chat_server.services.JwtService;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 
@@ -12,8 +13,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,9 +21,7 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationFi
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.security.Principal;
 import java.time.Duration;
-import java.util.Arrays;
 
 @Component
 public class JwtFilter extends BasicAuthenticationFilter {
@@ -51,45 +48,67 @@ public class JwtFilter extends BasicAuthenticationFilter {
                 }
             }
         }
-        if (access_token == null) {
-            if (refresh_token != null) {
-                Claims claim= jwtService.extractToken(refresh_token);
-                String email = claim.getSubject();
-                String userId= claim.get("userId",String.class);
-                String newAccess_token = jwtService.generateToken(email, userId,1000 * 60 * 60);
-                ResponseCookie access_cookie =ResponseCookie.from("access_toke",newAccess_token)
-                        .httpOnly(true)
-                        .secure(true)
-                        .sameSite("None")
-                        .path("/")
-                        .maxAge(Duration.ofMinutes(60))
-                        .build();
-                response.addHeader(HttpHeaders.SET_COOKIE,access_cookie.toString());
-                CustomPrincipal principal= CustomPrincipal.builder().name(userId).email(email).build();
-
-                UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(principal, null, null);
-                SecurityContextHolder.getContext().setAuthentication(authenticationToken);
+        if (access_token != null) {
+            try {
+                authenticate(jwtService.extractToken(access_token));
+            } catch (JwtException | IllegalArgumentException ex) {
+                SecurityContextHolder.clearContext();
+                authenticateFromRefreshToken(refresh_token, response);
             }
         } else {
-            try {
-
-                Claims claims = jwtService.extractToken(access_token);
-
-                String email = claims.getSubject();
-String userId= claims.get("userId", String.class);
-CustomPrincipal principal= CustomPrincipal.builder().name(userId).email(email).build();
-                    UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(principal, null, null);
-
-                    SecurityContextHolder.getContext().setAuthentication(usernamePasswordAuthenticationToken);
-
-            } catch (Exception ex) {
-                SecurityContextHolder.clearContext();
-            }
+            authenticateFromRefreshToken(refresh_token, response);
         }
         chain.doFilter(request, response);
     }
+
+    private void authenticateFromRefreshToken(String refreshToken, HttpServletResponse response) {
+        if (refreshToken == null || refreshToken.isBlank()) {
+            return;
+        }
+        try {
+            Claims claims = jwtService.extractToken(refreshToken);
+            String newAccessToken = jwtService.generateToken(
+                    claims.getSubject(),
+                    claims.get("userId", String.class),
+                    1000 * 60 * 60
+            );
+            ResponseCookie accessCookie = ResponseCookie.from("access_token", newAccessToken)
+                    .httpOnly(true)
+                    .secure(true)
+                    .sameSite("None")
+                    .path("/")
+                    .maxAge(Duration.ofMinutes(60))
+                    .build();
+            response.addHeader(HttpHeaders.SET_COOKIE, accessCookie.toString());
+            authenticate(claims);
+        } catch (JwtException | IllegalArgumentException ex) {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private void authenticate(Claims claims) {
+        try {
+            String email = claims.getSubject();
+            String userId = claims.get("userId", String.class);
+            if (email == null || userId == null || userId.isBlank()) {
+                SecurityContextHolder.clearContext();
+                return;
+            }
+            authenticate(userId, email);
+        } catch (JwtException | IllegalArgumentException ex) {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    private void authenticate(String userId, String email) {
+        CustomPrincipal principal = CustomPrincipal.builder()
+                .name(userId)
+                .email(email)
+                .build();
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(principal, null, null);
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+    }
 }
-
-
 
 

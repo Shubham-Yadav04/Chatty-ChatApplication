@@ -3,93 +3,184 @@ package com.shubham.chat_server.controller;
 import com.shubham.chat_server.DTO.MessageAckDTO;
 import com.shubham.chat_server.DTO.MessageDTO;
 import com.shubham.chat_server.Enum.MessageStatus;
-import com.shubham.chat_server.model.*;
-
+import com.shubham.chat_server.model.ChatRoom;
+import com.shubham.chat_server.model.Message;
+import com.shubham.chat_server.model.TypingStatus;
+import com.shubham.chat_server.model.User;
 import com.shubham.chat_server.services.ChatRoomServices;
 import com.shubham.chat_server.services.MessageServices;
 import com.shubham.chat_server.services.UserService;
-
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
-
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
-import org.springframework.messaging.simp.user.SimpUserRegistry;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Controller;
 
-import java.util.logging.Logger;
+import java.security.Principal;
+import java.util.Date;
 
-import lombok.extern.slf4j.Slf4j;
-
-@Slf4j
-@RestController
+@Controller
 public class SocketController {
+    private final UserService userService;
+    private final SimpMessagingTemplate messagingTemplate;
+    private final ChatRoomServices chatRoomServices;
+    private final MessageServices messageServices;
 
-    @Autowired
-    UserService userService;
-    @Autowired
-    private SimpUserRegistry registry;
-    @Autowired
-    SimpMessagingTemplate simpleMessagingTemplate;
-    @Autowired
-    ChatRoomServices chatRoomServices;
-    @Autowired
-    MessageServices messageServices;
+    public SocketController(
+            UserService userService,
+            SimpMessagingTemplate messagingTemplate,
+            ChatRoomServices chatRoomServices,
+            MessageServices messageServices
+    ) {
+        this.userService = userService;
+        this.messagingTemplate = messagingTemplate;
+        this.chatRoomServices = chatRoomServices;
+        this.messageServices = messageServices;
+    }
 
     @MessageMapping("/private-message")
-    public void sendMessage(@Payload MessageDTO messageDTO){
-//System.out.println("message received"+ messageDTO.toString());
+    public void sendMessage(@Payload MessageDTO messageDTO, Principal principal) {
+        User sender = authenticatedUser(principal);
+        if (messageDTO == null || isBlank(messageDTO.getRoomId()) ||
+                isBlank(messageDTO.getReceiverId()) || isBlank(messageDTO.getContent())) {
+            throw new IllegalArgumentException("A room, receiver, and message content are required");
+        }
+
+        ChatRoom chatRoom = requireRoomParticipant(messageDTO.getRoomId(), sender.getUserId());
+        User receiver = requireUser(messageDTO.getReceiverId());
+        requireRoomParticipant(chatRoom.getId(), receiver.getUserId());
+
         Message message = new Message();
-        String roomId= messageDTO.getRoomId();
-        ChatRoom  chatRoom= chatRoomServices.getChatroom(roomId);
         message.setMessage(messageDTO.getContent());
-        message.setReceiver(userService.getUser(messageDTO.getReceiverId()));
-        message.setSender(userService.getUser(messageDTO.getSenderId()));
+        message.setReceiver(receiver);
+        message.setSender(sender);
         message.setChatroom(chatRoom);
         message.setStatus(MessageStatus.SENT);
-        message.setDate(messageDTO.getDate());
-        chatRoom.setLastMessage(message);
-        Message result= messageServices.saveMessage(message);
+        message.setDate(new Date());
+
+        Message savedMessage = messageServices.saveMessage(message);
+        chatRoom.setLastMessage(savedMessage);
         chatRoomServices.saveChatroom(chatRoom);
-        messageDTO.setMessageId(result.getMessageId());
-       // using this whenever i will fetch the chatroom i will also get the last message send in that chat room
-       simpleMessagingTemplate.convertAndSendToUser(messageDTO.getReceiverId(),"/queue/message",messageDTO);
+
+        messageDTO.setMessageId(savedMessage.getMessageId());
+        messageDTO.setSenderId(sender.getUserId());
+        messageDTO.setSenderName(sender.getUsername());
+        messageDTO.setReceiverId(receiver.getUserId());
+        messageDTO.setReceiverName(receiver.getUsername());
+        messageDTO.setContent(savedMessage.getMessage());
+        messageDTO.setRoomId(chatRoom.getId());
+        messageDTO.setStatus(savedMessage.getStatus());
+        messageDTO.setDate(savedMessage.getDate());
+
+        messagingTemplate.convertAndSendToUser(
+                receiver.getUserId(),
+                "/queue/message",
+                messageDTO
+        );
     }
+
     @MessageMapping("/ack-message-delivery")
-    public void messageDelivered(@Payload MessageAckDTO messageAckDTO){
-        // mark the message status as Delivered
-        try{
-            log.info("Message delivery acknowledgement ");
-            messageServices.markMessageDelivery(messageAckDTO.getMessageId());
-            System.out.println("message delivered");
-            simpleMessagingTemplate.convertAndSendToUser(messageAckDTO.getSenderId(),"/queue/message-ack",messageAckDTO);
-        } catch (RuntimeException e) {
-            throw new RuntimeException(e);
+    public void messageDelivered(@Payload MessageAckDTO acknowledgement, Principal principal) {
+        User receiver = authenticatedUser(principal);
+        Message message = requireMessage(acknowledgement);
+        requireReceiver(message, receiver);
+
+        if (!messageServices.markMessageDelivery(message.getMessageId(), receiver.getUserId())) {
+            throw new AccessDeniedException("Only the message receiver can acknowledge delivery");
         }
+        sendAcknowledgement(message, acknowledgement, MessageStatus.DELIVERED);
     }
+
     @MessageMapping("/ack-message-seen")
-    public void messageSeen(@Payload MessageAckDTO messageAck){
-        // mark the message status as Delivered
-        try{
-            log.info("message seen acknowledgement");
-            messageServices.markMessageSeen(messageAck.getMessageId());
-            System.out.println("message seen");
-            simpleMessagingTemplate.convertAndSendToUser(messageAck.getSenderId(),"/queue/message-ack",messageAck);
-        } catch (RuntimeException e) {
-            throw new RuntimeException(e);
+    public void messageSeen(@Payload MessageAckDTO acknowledgement, Principal principal) {
+        User receiver = authenticatedUser(principal);
+        Message message = requireMessage(acknowledgement);
+        requireReceiver(message, receiver);
+
+        if (!messageServices.markMessageSeen(message.getMessageId(), receiver.getUserId())) {
+            throw new AccessDeniedException("Only the message receiver can acknowledge a message as seen");
         }
+        sendAcknowledgement(message, acknowledgement, MessageStatus.SEEN);
     }
 
     @MessageMapping("/typing-status")
-    public void typingStatus(@Payload TypingStatus typingStatus){
-        System.out.println("in the message :"+typingStatus.getChatroomId());
-        String chatroomId= typingStatus.getChatroomId();
-        simpleMessagingTemplate.convertAndSend("/topic/typing-status/"+chatroomId,typingStatus);
+    public void typingStatus(@Payload TypingStatus typingStatus, Principal principal) {
+        User typer = authenticatedUser(principal);
+        if (typingStatus == null || isBlank(typingStatus.getChatroomId())) {
+            throw new IllegalArgumentException("A chatroom is required");
+        }
+
+        ChatRoom room = requireRoomParticipant(typingStatus.getChatroomId(), typer.getUserId());
+        TypingStatus trustedStatus = new TypingStatus(
+                typer.getUsername(),
+                room.getId(),
+                typingStatus.isTyping()
+        );
+        messagingTemplate.convertAndSend(
+                "/topic/typing-status/" + room.getId(),
+                trustedStatus
+        );
     }
-//    @MessageMapping("/private-message/")
-//    public void sendPrivateMessage(@Payload Message message, Principal sender){
-//        simpleMessagingTemplate.convertAndSendToUser(message.getReceiver().getUsername(),"/queue/message", message);
-//    }
+
+    private User authenticatedUser(Principal principal) {
+        if (principal == null || isBlank(principal.getName())) {
+            throw new AccessDeniedException("An authenticated WebSocket connection is required");
+        }
+        return requireUser(principal.getName());
+    }
+
+    private User requireUser(String userId) {
+        if (isBlank(userId)) {
+            throw new AccessDeniedException("A valid user is required");
+        }
+        return userService.findUser(userId)
+                .orElseThrow(() -> new AccessDeniedException("A valid user is required"));
+    }
+
+    private ChatRoom requireRoomParticipant(String roomId, String userId) {
+        ChatRoom room = chatRoomServices.getChatroom(roomId);
+        if (room == null || !chatRoomServices.isParticipant(roomId, userId)) {
+            throw new AccessDeniedException("The user is not a participant in this chatroom");
+        }
+        return room;
+    }
+
+    private Message requireMessage(MessageAckDTO acknowledgement) {
+        if (acknowledgement == null || isBlank(acknowledgement.getMessageId())) {
+            throw new IllegalArgumentException("A message ID is required");
+        }
+        return messageServices.findMessage(acknowledgement.getMessageId())
+                .orElseThrow(() -> new AccessDeniedException("The message does not exist"));
+    }
+
+    private void requireReceiver(Message message, User receiver) {
+        if (message.getReceiver() == null ||
+                !receiver.getUserId().equals(message.getReceiver().getUserId())) {
+            throw new AccessDeniedException("Only the message receiver can acknowledge it");
+        }
+    }
+
+    private void sendAcknowledgement(
+            Message message,
+            MessageAckDTO incoming,
+            MessageStatus status
+    ) {
+        String senderId = message.getSender().getUserId();
+        MessageAckDTO trustedAcknowledgement = MessageAckDTO.builder()
+                .clientTempId(incoming.getClientTempId())
+                .messageId(message.getMessageId())
+                .senderId(senderId)
+                .roomId(message.getChatroom().getId())
+                .status(status)
+                .build();
+        messagingTemplate.convertAndSendToUser(
+                senderId,
+                "/queue/message-ack",
+                trustedAcknowledgement
+        );
+    }
+
+    private boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
 }
-    

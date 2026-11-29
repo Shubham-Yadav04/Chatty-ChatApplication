@@ -1,17 +1,11 @@
 package com.shubham.chat_server.controller;
 
-import com.shubham.chat_server.model.Message;
-import com.shubham.chat_server.Enum.MessageStatus;
-import com.shubham.chat_server.DTO.MessageDTO;
 import com.shubham.chat_server.model.User;
-import com.shubham.chat_server.services.MessageServices;
 import com.shubham.chat_server.services.UserService;
 import com.shubham.chat_server.services.JwtService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.Duration;
 
 import java.util.List;
 import java.util.Map;
@@ -22,9 +16,6 @@ public class UserController {
     UserService userService;
     @Autowired
     JwtService jwtService;
-    @Autowired
-    MessageServices messageServices;
-
     @GetMapping("/health-check")
     public String healthCheck(){
         return "Success controllers active";
@@ -41,36 +32,9 @@ public class UserController {
         }
     }
     @PostMapping("/auth/signup")
-    public ResponseEntity<?> createUser(@RequestBody User user){
-
-        User createdUser = userService.createUser(user);
-
-        if(createdUser!=null){
-
-        String accessToken=jwtService.generateToken(user.getEmail(), createdUser.getUserId(), 1000*60*60); // Access token
-        String refreshToken=jwtService.generateToken(user.getEmail(), createdUser.getUserId(), 1000*60*60*24*10); // Refresh token for 10 days
-        ResponseCookie accessCookie = ResponseCookie.from("access_token", accessToken)
-                .httpOnly(true)
-                .secure(true)
-                .path("/")
-                .maxAge(Duration.ofHours(1))
-                .build();
-
-        ResponseCookie refreshCookie = ResponseCookie.from("refresh_token", refreshToken)
-                .httpOnly(true)
-                .secure(true)
-                .path("/")
-                .maxAge(Duration.ofDays(10))
-                .build();
-
-        return ResponseEntity.ok()
-                .header(HttpHeaders.SET_COOKIE, accessCookie.toString())
-                .header(HttpHeaders.SET_COOKIE, refreshCookie.toString())
-                .body(Map.of("Authenticated", "true"));
-        }
-        else{
-            return ResponseEntity.status(400).body("User already exists");
-        }
+    public ResponseEntity<?> createUser(){
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(Map.of("error", "Password signup is disabled. Sign in with Google OAuth."));
     }
 
     @GetMapping("/user/{username}")
@@ -90,18 +54,9 @@ public class UserController {
         return new ResponseEntity<>("user not found", HttpStatus.NOT_FOUND);
     }
     @PostMapping("/messageDTO/{username}")
-    public ResponseEntity<?> receiveMessage(@PathVariable String username , @RequestBody MessageDTO messageDTO){
-       Message message= new Message();
-       message.setSender(userService.getUser(messageDTO.getSenderId()));
-       message.setReceiver(userService.getUser(messageDTO.getReceiverId()));
-       message.setMessage(messageDTO.getContent());
-       message.setStatus(MessageStatus.DELIVERED);
-       Message result=messageServices.saveMessage(message);
-       if(result!=null){
-
-       return new ResponseEntity<>("Success",HttpStatus.OK);
-       }
-       return new ResponseEntity<>("Error ", HttpStatusCode.valueOf(500));
+    public ResponseEntity<?> receiveMessage(){
+        return ResponseEntity.status(HttpStatus.GONE)
+                .body(Map.of("error", "Use the authenticated WebSocket messaging flow."));
     }
     @GetMapping("/user/randomusers")
     public ResponseEntity<?> getRandomUser(@CookieValue("access_token") String accessToken){

@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ChatRoomRepository extends JpaRepository<ChatRoom,String> {
@@ -24,5 +25,15 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom,String> {
             "AND m.sender.userId != :userId " +
             "GROUP BY m.chatroom.id")
     List<Object[]> countUnreadMessagesForRooms(@Param("roomIds") List<String> roomIds, @Param("userId") String userId);
+
+    @Query("SELECT CASE WHEN COUNT(p) > 0 THEN true ELSE false END " +
+            "FROM ChatRoom c JOIN c.participants p " +
+            "WHERE c.id = :roomId AND p.userId = :userId")
+    boolean isParticipant(@Param("roomId") String roomId, @Param("userId") String userId);
+
+    @Query("SELECT c FROM ChatRoom c JOIN c.participants p " +
+            "WHERE p.userId = :userId AND SIZE(c.participants) = 1 AND c.isGroupChat = false")
+    Optional<ChatRoom> findSelfChatRoom(@Param("userId") String userId);
+
     ChatRoom findByRoomId(String roomId);
 }
