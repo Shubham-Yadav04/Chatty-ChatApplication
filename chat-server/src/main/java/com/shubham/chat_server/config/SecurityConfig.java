@@ -42,7 +42,7 @@ public String Frontend_URI;
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers( "/oauth2/authorization/**","/auth/**","/ws/**").permitAll()
+                        .requestMatchers( "/oauth2/authorization/**","/auth/**").permitAll()
                         .requestMatchers("/login/auth","/health-check").permitAll()
                         .anyRequest().authenticated()
                 )
