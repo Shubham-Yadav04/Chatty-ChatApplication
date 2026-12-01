@@ -1,13 +1,14 @@
 import React, { useRef } from "react";
-import { motion, useScroll, useTransform } from "motion/react";
+import { motion as Motion, useScroll, useTransform } from "motion/react";
 
 /* ─────────── data ─────────── */
 const events = [
   {
+    label: "01",
     icon: "✉️",
-    title: "Connect with Gmail",
+    title: "A familiar, simple start",
     description:
-      "Logging in is completely seamless. No long forms to fill out—simply connect using your existing Gmail account and start messaging your friends in seconds.",
+      "Sign in with Google and get straight to the people you care about. No complicated setup or noisy onboarding—just a clear path into your conversations.",
     tags: ["OAuth 2.0", "One-click Login", "Secure"],
     accent: "from-zinc-500/30 to-transparent",
     border: "",
@@ -15,22 +16,24 @@ const events = [
     glow: "shadow-violet-300/20",
   },
   {
+    label: "02",
     icon: "📎",
-    title: "Share Files & Send Emojis",
+    title: "Messages that feel present",
     description:
-      "Make your text conversations fun and expressive with emojis. Easily share files, documents, and assets with anyone in your network.",
-    tags: ["File Sharing", "Emojis", "Rich Media"],
+      "A live conversation should feel alive. See messages arrive in real time, notice when someone is typing, and know when your words have been read.",
+    tags: ["Real-time", "Typing presence", "Read receipts"],
     accent: "from-cyan-400/30 to-transparent",
     border: "",
-    dot: "bg-neutrak-500",
+    dot: "bg-neutral-500",
     glow: "shadow-cyan-300/20",
   },
   {
+    label: "03",
     icon: "💬",
-    title: "Purely Focused on Communication", 
+    title: "A quieter kind of connection",
     description:
-      "We are a platform built solely for instant messaging. We do not support video chat right now, ensuring a lightweight, distraction-free environment.",
-    tags: ["Instant Messaging", "Lightweight", "No Distractions"],
+      "Chatty is for catching up, sharing a thought, or keeping a moment close. Less feed, less noise—more space for the person on the other side.",
+    tags: ["Personal conversations", "Lightweight", "Self-chat"],
     accent: "from-purple-400/30 to-transparent",
     border: "",
     dot: "bg-neutral-500",
@@ -55,7 +58,7 @@ function TrunkLine() {
       {/* static dimmed track */}
       <div className="absolute inset-0 bg-gradient-to-b from-transparent via-neutral-700/40 to-transparent" />
       {/* animated fill */}
-      <motion.div
+      <Motion.div
         style={{ scaleY, transformOrigin: "top" }}
         className="absolute inset-0 bg-gradient-to-b from-neutral-400/30 to-neutral-100/30 rounded-full"
       />
@@ -99,12 +102,12 @@ function LeafCard({ event, index }) {
           </span>
         </div>
         {/* card slides in from right */}
-        <motion.div
+        <Motion.div
           style={{ x: xMobile, opacity }}
           className="flex-1 pr-2"
         >
           <LeafBox event={event} />
-        </motion.div>
+        </Motion.div>
       </div>
 
       {/* ══════ DESKTOP layout: alternating left-right tree ══════ */}
@@ -121,9 +124,9 @@ function LeafCard({ event, index }) {
             {isLeft ? (
               <>
                 <HBranch side="right" />
-                <motion.div style={{ x, opacity }} className="relative w-full max-w-xs lg:max-w-sm">
+                <Motion.div style={{ x, opacity }} className="relative w-full max-w-xs lg:max-w-sm">
                   <LeafBox event={event} />
-                </motion.div>
+                </Motion.div>
               </>
             ) : (
               <div />
@@ -135,9 +138,9 @@ function LeafCard({ event, index }) {
             {!isLeft ? (
               <>
                 <HBranch side="left" />
-                <motion.div style={{ x, opacity }} className="relative w-full max-w-xs lg:max-w-sm">
+                <Motion.div style={{ x, opacity }} className="relative w-full max-w-xs lg:max-w-sm">
                   <LeafBox event={event} />
-                </motion.div>
+                </Motion.div>
               </>
             ) : (
               <div />
@@ -210,34 +213,33 @@ export function InfoDetails() {
     <div id="About" className="relative w-full overflow-clip bg-black">
       {/* section header */}
       <div className="max-w-7xl mx-auto pt-16 pb-4 px-4 md:px-10 text-center">
-        <motion.span
+        <Motion.span
           initial={{ opacity: 0, y: -10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
           className="inline-block text-xs font-mono font-semibold tracking-[0.25em] uppercase text-neutral-500 mb-3"
         >
-          Why Chetty?
-        </motion.span>
-        <motion.h2
+          Why Chatty
+        </Motion.span>
+        <Motion.h2
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.7, delay: 0.1 }}
           className="text-3xl md:text-5xl font-bold text-white leading-tight"
         >
-          Let&apos;s Connect Socially
-        </motion.h2>
-        <motion.p
+          Make more room for real connection
+        </Motion.h2>
+        <Motion.p
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.7, delay: 0.2 }}
           className="mt-3 text-sm md:text-base text-neutral-400 max-w-xl mx-auto"
         >
-          Experience the joy of seamless communication. Our platform is designed
-          to bring you closer to the people that matter.
-        </motion.p>
+          Chatty keeps the useful parts of messaging—presence, delivery, and a place to talk—without asking for your attention all day.
+        </Motion.p>
       </div>
 
       {/* tree body */}

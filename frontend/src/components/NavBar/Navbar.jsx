@@ -1,45 +1,52 @@
 import React from 'react'
-import { EncryptedText } from "@/components/ui/encrypted-text";
+import { EncryptedText } from '@/components/ui/encrypted-text'
+import { ArrowUpRight, MessageCircle } from 'lucide-react'
 
 function Navbar() {
   const handleOAuthLogin = () => {
-    window.location.href = `${import.meta.env.VITE_BACKEND_URI}oauth2/authorization/google`;
-  };
+    window.location.href = `${import.meta.env.VITE_BACKEND_URI}oauth2/authorization/google`
+  }
 
   return (
-    <div className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 md:px-8 py-2 text-neutral-300">
+    <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-10">
+      <div className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/[0.09] bg-[#0d0e14]/75 px-4 py-3 shadow-[0_12px_50px_rgba(0,0,0,0.22)] backdrop-blur-xl sm:px-6">
+        <a
+          href="#home"
+          className="flex w-fit items-center gap-2.5 text-lg font-extrabold tracking-tight text-white transition sm:text-xl"
+        >
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-400/15 text-violet-200 ring-1 ring-violet-200/20">
+            <MessageCircle size={17} strokeWidth={2.2} />
+          </span>
+          <EncryptedText
+            text="chatty"
+            encryptedClassName="text-neutral-500"
+            revealedClassName="text-white"
+            revealDelayMs={100}
+          />
+        </a>
 
-      {/* ── Brand / Title (always visible) ── */}
-      <a
-        href="#home"
-        className="md:text-3xl text-lg font-bold italic cursor-pointer transition-all w-fit"
-      >
-        <EncryptedText
-          text="CHaTTy"
-          encryptedClassName="text-neutral-500"
-          revealedClassName="dark:text-white text-black"
-          revealDelayMs={100}
-        />
-      </a>
+        <nav aria-label="Main navigation" className="hidden items-center gap-8 text-sm font-medium text-slate-400 md:flex">
+          <a href="#Service" className="transition hover:text-white">How it works</a>
+          <a href="#About" className="transition hover:text-white">Why Chatty</a>
+          <a href="#Contact" className="transition hover:text-white">About us</a>
+        </nav>
 
-      {/* ── Nav links pill — md+ only ── */}
-      <div className="hidden md:flex items-center gap-6 px-6 py-2 rounded-full
-        bg-white/5 backdrop-blur-md border border-white/10
-        text-sm font-medium text-neutral-300 shadow-lg">
-        <a href="#Service" className="hover:text-white transition-colors duration-200">Service</a>
-        <a href="#About"   className="hover:text-white transition-colors duration-200">About</a>
-        <a href="#Contact" className="hover:text-white transition-colors duration-200">Contact Us</a>
+        <div className="flex items-center gap-3">
+          <span className="hidden items-center gap-2 text-xs text-slate-400 sm:flex">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.75)]" />
+            A little more human
+          </span>
+          <button
+            onClick={handleOAuthLogin}
+            className="group flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-slate-950 transition hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
+          >
+            Get started
+            <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </button>
+        </div>
       </div>
-
-      {/* ── Join button (always visible) ── */}
-      <button
-        onClick={handleOAuthLogin}
-        className="text-white px-4 py-1.5 rounded-md font-bold text-sm md:text-base hover:bg-blue-600 transition-colors duration-200"
-      >
-        Join
-      </button>
-    </div>
-  );
+    </header>
+  )
 }
 
 export default Navbar

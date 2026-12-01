@@ -1,181 +1,164 @@
-import React, { createContext, useCallback, useContext,useRef, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useRef, useEffect, useState } from 'react';
 import { Client } from "@stomp/stompjs";
 import SockJS from 'sockjs-client';
 import { useSelector } from 'react-redux';
 
-import { QueryClient, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 
 const WebSocketContext = createContext(null);
+const statusRank = { SENT: 0, DELIVERED: 1, SEEN: 2 };
 
 export const WebSocketProvider = ({ children }) => {
   const [stompClient, setStompClient] = useState(null);
   const [connected, setConnected] = useState(false);
- const currentChatRoom= useSelector(state=> state.user.currentChatRoom)
- const user= useSelector(state=> state.user?.user)
-const queryClient=useQueryClient();
+  const currentChatRoom = useSelector((state) => state.user.currentChatRoom);
+  const user = useSelector((state) => state.user?.user);
+  const queryClient = useQueryClient();
+  const clientRef = useRef(null);
   const connectWebSocket = useCallback(() => {
-    if (connected || stompClient) return; 
-
-    const socket = new SockJS(`${import.meta.env.VITE_BACKEND_URI}ws`);
+    if (clientRef.current) return;
 
     const client = new Client({
-      webSocketFactory: () => socket,
+      webSocketFactory: () => new SockJS(`${import.meta.env.VITE_BACKEND_URI}ws`),
       reconnectDelay: 5000,
       onConnect: () => {
         setConnected(true);
         setStompClient(client);
-        console.log(" Connected to WebSocket");
-
       },
       onDisconnect: () => {
         setConnected(false);
-        console.log(" Disconnected from WebSocket");
+      },
+      onWebSocketClose: () => {
+        setConnected(false);
       },
       onStompError: (frame) => {
         console.error("STOMP error:", frame);
       },
     });
+    clientRef.current = client;
     client.activate();
-  }
-,[stompClient,connected]);
+}, []);
 const currentRoomRef = useRef(null);
-const userRef=useRef(null);
+const userRef = useRef(null);
 useEffect(() => {
-   currentRoomRef.current = currentChatRoom;
+  currentRoomRef.current = currentChatRoom;
 }, [currentChatRoom]);
 useEffect(() => {
-   userRef.current = user;
+  userRef.current = user;
 }, [user]);
-useEffect(()=>{
+useEffect(() => {
+  if (!stompClient?.connected) return undefined;
 
-  if(stompClient===null && !connected){
-    return;
-  }
- const messageSubscription=stompClient.subscribe("/user/queue/message",(msg)=>{
-          const data=JSON.parse(msg.body);
-  
-          const roomId= data.roomId;
-          if(roomId === currentRoomRef.current?.roomId){
-            data.status="SEEN"
-         queryClient.setQueryData(
-           ["chatroom", roomId],
-           (old) => {
-             const messages = old?.messages ?? [];
-             const existingIndex = messages.findIndex((message) =>
-               (data.clientTempId && message.clientTempId === data.clientTempId) ||
-               (data.messageId && message.messageId === data.messageId)
-             );
-             const nextMessages = [...messages];
-             if (existingIndex >= 0) {
-               nextMessages[existingIndex] = {
-                 ...nextMessages[existingIndex],
-                 ...data,
-               };
-             } else {
-               nextMessages.push(data);
-             }
-             return { ...(old ?? {}), messages: nextMessages };
-           }
-         )
+  const messageSubscription = stompClient.subscribe("/user/queue/message", (msg) => {
+    const data = JSON.parse(msg.body);
+    const roomId = data.roomId;
+    const currentUserId = userRef.current?.userId;
+    const cachedRoom = queryClient.getQueryData(["chatroom", roomId]);
+    const cachedMessages = cachedRoom?.messages ?? [];
+    const isNewMessage = !cachedMessages.some((message) =>
+      (data.messageId && message.messageId === data.messageId) ||
+      (data.clientTempId && message.clientTempId === data.clientTempId)
+    );
+    const isSelfMessage =
+      data.senderId === data.receiverId && data.receiverId === currentUserId;
+    const isCurrentRoom = roomId === currentRoomRef.current?.roomId || isSelfMessage;
+    data.status = isCurrentRoom ? "SEEN" : "DELIVERED";
 
-    // set last message for the sender also 
-    queryClient.setQueryData(
-      ["chatList",userRef.current?.userId],
-        (old)=>[
-          ...old.map(msg=> msg.roomId===data.roomId?{
-            ...msg,
-          lastMessage:data.content
-          }
-          :msg
-        )
-        ]
-    )
-        stompClient.publish({
-        destination: "/app/ack-message-seen",
-        body: JSON.stringify({
-    messageId: data.messageId,
-    senderId: data.senderId,
-   clientTempId:data.clientTempId,
-    status: "SEEN",
-    roomId
-  }),
-      });
-          }
-          else {
-            console.log("got a message delviery",data)
-            data.status="DELIVERED"
-queryClient.setQueryData(
-       ["chatroom",roomId],
-       (old)=>({
-        ...old,
-        unseenMessages:[...(old?.unseenMessages ?? []),data],
-    
-       })
-    )
-    queryClient.setQueryData(
-      ["chatList",userRef.current?.userId],
-        (old)=>[
-          ...old.map(msg=> msg.roomId===data.roomId?{
-            ...msg,
-          unreadMessageCount:(msg.unreadMeassgeCount || 0) + 1,
-          lastMessage:data.content
-          }
-          :msg
-        )
-        ]
-    )
-           stompClient.publish({
-        destination: "/app/ack-message-delivery",
-          body: JSON.stringify({
-            // use the temperary clientTemp Id aas the acknowldgement flow
-    messageId: data.messageId,
-    senderId: data.senderId,
-    status: "DELIVERED",
-    clientTempId:data.clientTempId,
-    roomId
-  }),
-          }
-        )
-        }});
-
-const ackSubscription= stompClient.subscribe("/user/queue/message-ack",(msg)=>{
-  const data = JSON.parse(msg.body);
-console.log("got message ack for",data.status)
-console.log(data);
-    queryClient.setQueryData(
-      ["chatroom", data.roomId],
-      (old) => {
-        if (!old) return old;
+    if (cachedRoom) {
+      queryClient.setQueryData(["chatroom", roomId], (old) => {
+        const messages = old?.messages ?? [];
+        const index = messages.findIndex((message) =>
+          (data.clientTempId && message.clientTempId === data.clientTempId) ||
+          (data.messageId && message.messageId === data.messageId)
+        );
+        const nextMessages = [...messages];
+        if (index >= 0) {
+          nextMessages[index] = { ...nextMessages[index], ...data };
+        } else {
+          nextMessages.push(data);
+        }
+        const unseenMessages = old?.unseenMessages ?? [];
         return {
           ...old,
-          messages: old.messages.map((m) =>
-            m.clientTempId===data.clientTempId
-              ? { ...m, status: data.status }
-              : m
-          ),
+          messages: nextMessages,
+          unseenMessages: isCurrentRoom
+            ? unseenMessages.filter((message) => message.messageId !== data.messageId)
+            : [
+                ...unseenMessages.filter((message) => message.messageId !== data.messageId),
+                data,
+              ],
         };
-      }
+      });
+    }
+
+    queryClient.setQueryData(["chatList", currentUserId], (old = []) =>
+      old.map((chat) => {
+        if (chat.roomId !== roomId) return chat;
+        return {
+          ...chat,
+          lastMessage: data.content,
+          ...(isCurrentRoom
+            ? {}
+            : { unreadMessageCount: (chat.unreadMessageCount ?? 0) + Number(isNewMessage) }),
+        };
+      })
     );
-})
-        return ()=>{
-          messageSubscription.unsubscribe();
-          ackSubscription.unsubscribe()
-        }
-},[connected, queryClient, stompClient])
+
+    stompClient.publish({
+      destination: isCurrentRoom ? "/app/ack-message-seen" : "/app/ack-message-delivery",
+      body: JSON.stringify({
+        messageId: data.messageId,
+        senderId: data.senderId,
+        clientTempId: data.clientTempId,
+        status: data.status,
+        roomId,
+      }),
+    });
+  });
+
+  const ackSubscription = stompClient.subscribe("/user/queue/message-ack", (msg) => {
+    const data = JSON.parse(msg.body);
+    queryClient.setQueryData(["chatroom", data.roomId], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        messages: (old.messages ?? []).map((message) => {
+          const matchesMessage =
+            (data.clientTempId && message.clientTempId === data.clientTempId) ||
+            (data.messageId && message.messageId === data.messageId);
+          if (!matchesMessage) return message;
+          const currentRank = statusRank[message.status] ?? 0;
+          const incomingRank = statusRank[data.status] ?? currentRank;
+          return incomingRank >= currentRank
+            ? { ...message, status: data.status }
+            : message;
+        }),
+      };
+    });
+  });
+
+  return () => {
+    messageSubscription.unsubscribe();
+    ackSubscription.unsubscribe();
+  };
+}, [connected, queryClient, stompClient])
 
 
   const disconnectWebSocket = () => {
-    if (stompClient) {
-      stompClient.deactivate();
+    if (clientRef.current) {
+      clientRef.current.deactivate();
+      clientRef.current = null;
       setStompClient(null);
       setConnected(false);
     }
   };
-  useEffect(()=>{
-    connectWebSocket()
-  return ()=>disconnectWebSocket()
-  },[]
-  )
+  useEffect(() => {
+    connectWebSocket();
+    return () => {
+      clientRef.current?.deactivate();
+      clientRef.current = null;
+    };
+  }, [connectWebSocket]);
   return (
     <WebSocketContext.Provider value={{ stompClient, connected, disconnectWebSocket }}>
       {children}

@@ -12,10 +12,11 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query'
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools"
+import { MotionConfig } from 'motion/react'
 const queryClient= new QueryClient();
 createRoot(document.getElementById('root')).render(
  
- 
+  <MotionConfig reducedMotion="user">
     <Router>
      
           <QueryClientProvider client={queryClient}>
@@ -29,5 +30,6 @@ createRoot(document.getElementById('root')).render(
   </Provider>
       </QueryClientProvider>
     </Router>
+  </MotionConfig>
  
 )
