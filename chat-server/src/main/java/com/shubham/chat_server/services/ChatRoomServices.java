@@ -101,6 +101,7 @@ public MessageDTO messageToDTOConvertor(Message message){
     return MessageDTO.builder().
     receiverId(message.getReceiver().getUserId())
             .roomId(message.getChatroom().getId())
+            .clientTempId(message.getClientTempId())
             .content(message.getMessage())
             .senderId(message.getSender().getUserId())
             .receiverName(message.getReceiver().getUsername())

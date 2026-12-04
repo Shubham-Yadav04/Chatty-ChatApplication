@@ -1,7 +1,9 @@
 package com.shubham.chat_server.controller;
 
 import com.shubham.chat_server.DTO.ChatRoomDTO;
+import com.shubham.chat_server.DTO.MessageAckDTO;
 import com.shubham.chat_server.DTO.MessageDTO;
+import com.shubham.chat_server.Enum.MessageStatus;
 import com.shubham.chat_server.model.*;
 import com.shubham.chat_server.services.ChatRoomServices;
 import com.shubham.chat_server.services.MessageServices;
@@ -10,6 +12,7 @@ import com.shubham.chat_server.services.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -25,8 +28,10 @@ public class ChatroomController {
     ChatRoomServices chatRoomServices;
     @Autowired
     UserService userService;
-@Autowired
+    @Autowired
     MessageServices messageServices;
+    @Autowired
+    SimpMessagingTemplate messagingTemplate;
 
     // used to get all the chatroom for the specific userId
     @GetMapping("/chatroom/user/{userId}")
@@ -153,6 +158,27 @@ public class ChatroomController {
         int updatedCount = messageServices.markMessagesSeen(messageIds, userId);
         if (updatedCount != messageIds.size()) {
             throw new AccessDeniedException("Only received messages can be marked as seen");
+        }
+
+        for (String messageId : messageIds) {
+            Message message = messageServices.findMessage(messageId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found"));
+            if (message.getReceiver() == null ||
+                    !userId.equals(message.getReceiver().getUserId())) {
+                throw new AccessDeniedException("Only received messages can be marked as seen");
+            }
+            MessageAckDTO acknowledgement = MessageAckDTO.builder()
+                    .clientTempId(message.getClientTempId())
+                    .messageId(message.getMessageId())
+                    .senderId(message.getSender().getUserId())
+                    .roomId(message.getChatroom().getId())
+                    .status(MessageStatus.SEEN)
+                    .build();
+            messagingTemplate.convertAndSendToUser(
+                    message.getSender().getUserId(),
+                    "/queue/message-ack",
+                    acknowledgement
+            );
         }
     }
 

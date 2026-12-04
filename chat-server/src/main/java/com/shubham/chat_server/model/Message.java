@@ -21,6 +21,8 @@ public class Message {
     @GeneratedValue(strategy = GenerationType.UUID)
     private String messageId;
 
+    private String clientTempId;
+
     @JoinColumn(name="sender_id")
     @ManyToOne
     private User  sender;

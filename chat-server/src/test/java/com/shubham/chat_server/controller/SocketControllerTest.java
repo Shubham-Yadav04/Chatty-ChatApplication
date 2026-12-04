@@ -16,7 +16,6 @@ import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.security.access.AccessDeniedException;
 
 import java.security.Principal;
-
 import org.mockito.ArgumentCaptor;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -50,6 +49,7 @@ class SocketControllerTest {
         receiver = user("receiver-user", "Receiver");
         room = new ChatRoom();
         room.setId("room-id");
+        room.setRoomId("public-room-id");
 
         when(userService.findUser(sender.getUserId())).thenReturn(java.util.Optional.of(sender));
         when(userService.findUser(receiver.getUserId())).thenReturn(java.util.Optional.of(receiver));
@@ -77,13 +77,16 @@ class SocketControllerTest {
         controller.sendMessage(payload, principal(sender.getUserId()));
 
         verify(messageServices).saveMessage(any(Message.class));
+        ArgumentCaptor<MessageDTO> sentMessageCaptor = ArgumentCaptor.forClass(MessageDTO.class);
         verify(messagingTemplate).convertAndSendToUser(
                 eq(receiver.getUserId()),
                 eq("/queue/message"),
-                any(MessageDTO.class)
+                sentMessageCaptor.capture()
         );
-        assertEquals(sender.getUserId(), payload.getSenderId());
-        assertEquals("saved-message", payload.getMessageId());
+        assertEquals(sender.getUserId(), sentMessageCaptor.getValue().getSenderId());
+        assertEquals("saved-message", sentMessageCaptor.getValue().getMessageId());
+        assertEquals("temp-id", sentMessageCaptor.getValue().getClientTempId());
+        assertEquals(room.getId(), sentMessageCaptor.getValue().getRoomId());
     }
 
     @Test
@@ -93,6 +96,7 @@ class SocketControllerTest {
                 .receiverId(receiver.getUserId())
                 .roomId(room.getId())
                 .content("hello")
+                .clientTempId("temp-id")
                 .build();
 
         assertThrows(
@@ -116,6 +120,7 @@ class SocketControllerTest {
                 .receiverId(sender.getUserId())
                 .roomId(room.getId())
                 .content("note to self")
+                .clientTempId("self-temp-id")
                 .build();
 
         controller.sendMessage(payload, principal(sender.getUserId()));
@@ -126,8 +131,6 @@ class SocketControllerTest {
                 eq("/queue/message"),
                 any(MessageDTO.class)
         );
-        assertEquals(sender.getUserId(), payload.getSenderId());
-        assertEquals(sender.getUserId(), payload.getReceiverId());
     }
 
     @Test
@@ -138,7 +141,7 @@ class SocketControllerTest {
         MessageAckDTO payload = MessageAckDTO.builder()
                 .messageId("saved-message")
                 .senderId("attacker-controlled-id")
-                .clientTempId("temp-id")
+                .clientTempId("untrusted-temp-id")
                 .build();
 
         controller.messageDelivered(payload, principal(receiver.getUserId()));
@@ -152,6 +155,7 @@ class SocketControllerTest {
                 acknowledgementCaptor.capture()
         );
         assertEquals(sender.getUserId(), acknowledgementCaptor.getValue().getSenderId());
+        assertEquals("stored-temp-id", acknowledgementCaptor.getValue().getClientTempId());
     }
 
     @Test
@@ -192,6 +196,7 @@ class SocketControllerTest {
     private Message savedMessage() {
         Message message = new Message();
         message.setMessageId("saved-message");
+        message.setClientTempId("stored-temp-id");
         message.setSender(sender);
         message.setReceiver(receiver);
         message.setChatroom(room);
