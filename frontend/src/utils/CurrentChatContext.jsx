@@ -18,7 +18,7 @@ export const CurrentChatProvider = ({ children }) => {
   const userId = user?.userId;
   const dispatch = useDispatch();
   const queryClient = useQueryClient();
-
+// method to add messages to the chat room and update the chat list to reflect the last message of the chat
   async function addMessages(msg) {
     if (!receiverProfile || !userId) {
       throw new Error("Select a chat before sending a message.");
@@ -38,11 +38,11 @@ export const CurrentChatProvider = ({ children }) => {
 
     if (!roomId) {
       const response = await axios.post(
-        `${import.meta.env.VITE_BACKEND_URI}create.room`,
+        `${import.meta.env.VITE_BACKEND_URI}create.room`, // if room id not present then create a new room first 
         message,
         { withCredentials: true }
       );
-      roomId = response.data;
+      roomId = response.data; // set the created room id 
       if (typeof roomId !== "string" || !roomId) {
         throw new Error("The server did not return a chat room ID.");
       }
@@ -75,28 +75,29 @@ export const CurrentChatProvider = ({ children }) => {
         newRoom,
       ]);
     }
-
-    message = { ...message, roomId };
-    queryClient.setQueryData(["chatroom", roomId], (old) => ({
-      ...(old || {}),
-      messages: [...(old?.messages || []), message],
-      lastMessage: message.content,
-    }));
-    queryClient.setQueryData(["chatList", userId], (old = []) =>
+    else { // there is already a room we just need to update the last message for the chat 
+      queryClient.setQueryData(["chatList", userId], (old = []) =>
       old.map((chat) =>
         chat.roomId === roomId
           ? { ...chat, lastMessage: message.content }
           : chat
       )
     );
+    }
+    message = { ...message, roomId };
+    queryClient.setQueryData(["chatroom", roomId], (old) => ({
+      ...(old || {}),
+      messages: [...(old?.messages || []), message],
+      lastMessage: message.content,
+    }));
     stompClient.publish({
       destination: "/app/private-message",
       body: JSON.stringify(message),
     });
   }
-  const removeMessages = async (msg) => {
- 
 
+  /// method to remove messages from the chat room and update the chat list to reflect the last message of the chat 
+  const removeMessages = async (msg) => {
     // now while delete messages the messages will only be removed for the client not for the server the message will still be in the server for the other person
     await axios.post(
       `${import.meta.env.VITE_BACKEND_URI}message/delete`,
@@ -122,5 +123,4 @@ export const CurrentChatProvider = ({ children }) => {
     </CurrentChatContext.Provider>
   );
 };
-
 export const useCurrentChat = () => useContext(CurrentChatContext);

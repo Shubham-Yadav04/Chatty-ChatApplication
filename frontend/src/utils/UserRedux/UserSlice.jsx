@@ -5,7 +5,6 @@ export const getUserFromUserId = createAsyncThunk(
   'user/getUserFromUserId',
   async ( thunkAPI) => {
     try {
-    
       const response = await axios.get(`${import.meta.env.VITE_BACKEND_URI}authenticated/user`, {
         withCredentials: true,
       });
@@ -17,8 +16,6 @@ console.error("Error fetching user:", error);
     }
   }
 );
-
-
 
 const userSlice = createSlice({
   name: 'user',

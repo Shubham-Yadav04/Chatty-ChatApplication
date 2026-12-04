@@ -7,7 +7,6 @@ import { useQueryClient } from '@tanstack/react-query';
 
 const WebSocketContext = createContext(null);
 const statusRank = { SENT: 0, DELIVERED: 1, SEEN: 2 };
-
 export const WebSocketProvider = ({ children }) => {
   const [stompClient, setStompClient] = useState(null);
   const [connected, setConnected] = useState(false);
@@ -27,6 +26,7 @@ export const WebSocketProvider = ({ children }) => {
       },
       onDisconnect: () => {
         setConnected(false);
+        setStompClient(null);
       },
       onWebSocketClose: () => {
         setConnected(false);
@@ -48,7 +48,6 @@ useEffect(() => {
 }, [user]);
 useEffect(() => {
   if (!stompClient?.connected) return undefined;
-
   const messageSubscription = stompClient.subscribe("/user/queue/message", (msg) => {
     const data = JSON.parse(msg.body);
     const roomId = data.roomId;
@@ -90,6 +89,12 @@ useEffect(() => {
         };
       });
     }
+    if (!cachedRoom && roomId === currentRoomRef.current?.roomId) {
+  void queryClient.invalidateQueries({
+    queryKey: ["chatroom", roomId],
+    exact: true,
+  });
+}
 
     queryClient.setQueryData(["chatList", currentUserId], (old = []) =>
       old.map((chat) => {
@@ -129,9 +134,11 @@ useEffect(() => {
           if (!matchesMessage) return message;
           const currentRank = statusRank[message.status] ?? 0;
           const incomingRank = statusRank[data.status] ?? currentRank;
-          return incomingRank >= currentRank
-            ? { ...message, status: data.status }
-            : message;
+          return {
+            ...message,
+            ...(data.messageId ? { messageId: data.messageId } : {}),
+            status: incomingRank >= currentRank ? data.status : message.status,
+          };
         }),
       };
     });
