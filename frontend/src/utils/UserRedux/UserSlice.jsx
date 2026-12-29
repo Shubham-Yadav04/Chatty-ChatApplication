@@ -12,7 +12,7 @@ export const getUserFromUserId = createAsyncThunk(
       return response.data;
     } catch (error) {
 console.error("Error fetching user:", error);
-      return thunkAPI.rejectWithValue(error.response.data);
+      return thunkAPI.rejectWithValue(error.response?.data ?? error.message);
     }
   }
 );
@@ -23,6 +23,7 @@ const userSlice = createSlice({
     user: null,
    currentChatRoom:null,
    isChatOpened:false,
+   authStatus:'loading',
 
   },
   reducers: {
@@ -42,11 +43,16 @@ const userSlice = createSlice({
 
   },
   extraReducers: (builder) => {
-    builder.addCase(getUserFromUserId.fulfilled, (state, action) => {
+    builder.addCase(getUserFromUserId.pending, (state) => {
+      state.authStatus = 'loading';
+    })
+    .addCase(getUserFromUserId.fulfilled, (state, action) => {
       state.user = action.payload;
+      state.authStatus = 'succeeded';
     })
     .addCase(getUserFromUserId.rejected, (state) => {
       state.user = null;
+      state.authStatus = 'failed';
     })
  
   },

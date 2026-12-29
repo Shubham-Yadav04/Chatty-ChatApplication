@@ -1,12 +1,9 @@
 import React from 'react'
 import { EncryptedText } from '@/components/ui/encrypted-text'
 import { ArrowUpRight, MessageCircle } from 'lucide-react'
+import { beginOAuthLogin } from '../../utils/auth'
 
 function Navbar() {
-  const handleOAuthLogin = () => {
-    window.location.href = `${import.meta.env.VITE_BACKEND_URI}oauth2/authorization/google`
-  }
-
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 lg:px-10">
       <div className="mx-auto flex max-w-7xl items-center justify-between rounded-2xl border border-white/[0.09] bg-[#0d0e14]/75 px-4 py-3 shadow-[0_12px_50px_rgba(0,0,0,0.22)] backdrop-blur-xl sm:px-6">
@@ -37,7 +34,7 @@ function Navbar() {
             A little more human
           </span>
           <button
-            onClick={handleOAuthLogin}
+            onClick={beginOAuthLogin}
             className="group flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-slate-950 transition hover:bg-violet-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300"
           >
             Get started

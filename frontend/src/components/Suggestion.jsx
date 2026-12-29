@@ -4,6 +4,7 @@ import axios from 'axios'
 import { useSelector } from 'react-redux'
 import { motion as Motion } from 'motion/react'
 import { Search, UsersRound } from 'lucide-react'
+import InviteByEmail from './InviteByEmail'
 
 export default function AddFriends() {
   const [suggestions, setSuggestions] = useState([])
@@ -83,8 +84,13 @@ export default function AddFriends() {
               msg={suggestion.email}
             />
           ))
+        ) : suggestions.length > 0 ? (
+          <p className="px-3 py-5 text-xs text-slate-500">That’s your Chatty account.</p>
         ) : search.trim() ? (
-          <p className="px-3 py-5 text-xs text-slate-500">No people found for that email.</p>
+          <div className="px-3 py-5">
+            <p className="text-xs text-slate-500">No people found for that email.</p>
+            <InviteByEmail email={search.trim()} compact />
+          </div>
         ) : (
           <div className="mt-5 rounded-2xl border border-dashed border-white/[0.08] px-4 py-6 text-center">
             <p className="text-xs font-medium text-slate-400">Start with an email address</p>

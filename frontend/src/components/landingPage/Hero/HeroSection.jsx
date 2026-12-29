@@ -2,12 +2,9 @@ import React from 'react'
 import { EncryptedText } from '@/components/ui/encrypted-text'
 import { motion as Motion } from 'motion/react'
 import { ArrowDown, ArrowUpRight, MessageCircle, Radio, Sparkles } from 'lucide-react'
+import { beginOAuthLogin } from '../../../utils/auth'
 
 function HeroSection() {
-  const startChatting = () => {
-    window.location.href = `${import.meta.env.VITE_BACKEND_URI}oauth2/authorization/google`
-  }
-
   return (
     <section
       id="home"
@@ -67,7 +64,7 @@ function HeroSection() {
           </p>
           <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row lg:justify-start">
             <button
-              onClick={startChatting}
+              onClick={beginOAuthLogin}
               className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-violet-300 px-5 text-sm font-bold text-[#17131e] shadow-[0_8px_30px_rgba(167,139,250,0.2)] transition hover:-translate-y-0.5 hover:bg-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-200"
             >
               Start a conversation

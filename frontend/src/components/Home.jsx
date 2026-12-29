@@ -3,23 +3,32 @@ import ChatSection from './ChatSection/ChatSection'
 import ChatList from './ChatList'
 import Suggestion from './Suggestion'
 import UserProfileDashboard from './dashbaord/UserProfileDashBoard'
-import { MessageCircle, UserRound, UsersRound, LogOut, Sparkles } from 'lucide-react'
-import { setUser } from '../utils/UserRedux/UserSlice'
+import { MessageCircle, UserRound, UsersRound, LogOut, Sparkles, MailPlus } from 'lucide-react'
+import { setUser, setCurrentChatRoom, setIsChatOpened } from '../utils/UserRedux/UserSlice'
 import { useWebSocket } from '../utils/WebSocketContext'
 import { useDispatch, useSelector } from 'react-redux'
 import { motion as Motion } from 'motion/react'
 import axios from 'axios'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { useCurrentChat } from '../utils/CurrentChatContext'
+import { useQueryClient } from '@tanstack/react-query'
+import InvitePeople from './InvitePeople'
 
 const sections = [
   { id: 1, label: 'Chats', Icon: MessageCircle },
   { id: 2, label: 'Discover', Icon: UsersRound },
-  { id: 3, label: 'Profile', Icon: UserRound },
+  { id: 3, label: 'Invite', Icon: MailPlus },
+  { id: 4, label: 'Profile', Icon: UserRound },
 ]
 
 function Home() {
   const [loading, setLoading] = useState(true)
   const [sectionValue, setSectionValue] = useState(1)
   const dispatch = useDispatch()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { setReceiverProfile } = useCurrentChat()
   const isChatOpened = useSelector((state) => state.user.isChatOpened)
   const user = useSelector((state) => state.user.user)
   const { disconnectWebSocket } = useWebSocket()
@@ -27,6 +36,19 @@ function Home() {
   useEffect(() => {
     if (user) setLoading(false)
   }, [user])
+
+  useEffect(() => {
+    const invite = location.state?.acceptedInvite
+    if (!user || !invite?.roomId || !invite?.referrer) return
+
+    const profile = { ...invite.referrer, roomId: invite.roomId }
+    setReceiverProfile(profile)
+    dispatch(setCurrentChatRoom(profile))
+    dispatch(setIsChatOpened(true))
+    setSectionValue(1)
+    queryClient.invalidateQueries({ queryKey: ['chatList', user.userId] })
+    navigate('/home', { replace: true, state: null })
+  }, [dispatch, location.state, navigate, queryClient, setReceiverProfile, user])
 
   const handleLogout = async () => {
     const response = await axios.get(`${import.meta.env.VITE_BACKEND_URI}user/logout`, {
@@ -52,6 +74,8 @@ function Home() {
       case 2:
         return <Suggestion />
       case 3:
+        return <InvitePeople />
+      case 4:
         return <UserProfileDashboard />
       default:
         return <ChatList />
