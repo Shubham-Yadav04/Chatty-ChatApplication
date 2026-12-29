@@ -133,7 +133,6 @@ public class SocketController {
         }
         return requireUser(principal.getName());
     }
-
     private User requireUser(String userId) {
         if (isBlank(userId)) {
             throw new AccessDeniedException("A valid user is required");

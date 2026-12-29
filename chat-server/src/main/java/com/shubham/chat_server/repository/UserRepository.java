@@ -17,8 +17,9 @@ public interface UserRepository extends JpaRepository<User,String> {
 //    User getUserByUsername(String username);
     @Query("SELECT u FROM User u WHERE u.email= :email")
      User getUserByEmail(@Param("email") String email);
+    User findByEmailIgnoreCase(String email);
     @Query(value = "SELECT * FROM user WHERE email != :email ORDER BY RAND() LIMIT :limit", nativeQuery = true)
      List<User> findRandomUsersExcludingUsername(@Param("email") String username, @Param("limit") int limit);
-    @Query("SELECT u FROM User u WHERE u.email LIKE CONCAT(:email, '%')")
+    @Query("SELECT u FROM User u WHERE LOWER(u.email) LIKE CONCAT(LOWER(:email), '%')")
     List<User> findQuerySearch(@Param("email") String email);
 }

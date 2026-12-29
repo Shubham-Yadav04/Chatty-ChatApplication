@@ -1,6 +1,7 @@
 package com.shubham.chat_server.controller;
 
 import com.shubham.chat_server.DTO.ChatRoomDTO;
+import com.shubham.chat_server.DTO.InviteAcceptanceDTO;
 import com.shubham.chat_server.DTO.MessageAckDTO;
 import com.shubham.chat_server.DTO.MessageDTO;
 import com.shubham.chat_server.Enum.MessageStatus;
@@ -8,6 +9,7 @@ import com.shubham.chat_server.model.*;
 import com.shubham.chat_server.services.ChatRoomServices;
 import com.shubham.chat_server.services.MessageServices;
 import com.shubham.chat_server.services.UserService;
+import com.shubham.chat_server.services.InvitationService;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -32,6 +34,16 @@ public class ChatroomController {
     MessageServices messageServices;
     @Autowired
     SimpMessagingTemplate messagingTemplate;
+    @Autowired
+    InvitationService invitationService;
+
+    @PostMapping("/invites/{token}/accept")
+    public ResponseEntity<InviteAcceptanceDTO> acceptInvite(
+            @PathVariable String token,
+            Principal principal
+    ) {
+        return ResponseEntity.ok(invitationService.acceptInvite(token, authenticatedUserId(principal)));
+    }
 
     // used to get all the chatroom for the specific userId
     @GetMapping("/chatroom/user/{userId}")

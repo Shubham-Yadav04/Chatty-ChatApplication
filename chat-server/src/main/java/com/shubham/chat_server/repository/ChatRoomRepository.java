@@ -35,5 +35,15 @@ public interface ChatRoomRepository extends JpaRepository<ChatRoom,String> {
             "WHERE p.userId = :userId AND SIZE(c.participants) = 1 AND c.isGroupChat = false")
     Optional<ChatRoom> findSelfChatRoom(@Param("userId") String userId);
 
+    @Query("SELECT c FROM ChatRoom c JOIN c.participants firstParticipant " +
+            "JOIN c.participants secondParticipant " +
+            "WHERE firstParticipant.userId = :firstUserId " +
+            "AND secondParticipant.userId = :secondUserId " +
+            "AND SIZE(c.participants) = 2 AND c.isGroupChat = false")
+    Optional<ChatRoom> findDirectChatRoom(
+            @Param("firstUserId") String firstUserId,
+            @Param("secondUserId") String secondUserId
+    );
+
     ChatRoom findByRoomId(String roomId);
 }

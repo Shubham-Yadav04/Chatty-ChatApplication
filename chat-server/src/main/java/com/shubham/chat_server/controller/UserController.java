@@ -3,12 +3,15 @@ package com.shubham.chat_server.controller;
 import com.shubham.chat_server.model.User;
 import com.shubham.chat_server.services.UserService;
 import com.shubham.chat_server.services.JwtService;
+import com.shubham.chat_server.services.InvitationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.security.Principal;
 
 @RestController
 public class UserController {
@@ -16,6 +19,20 @@ public class UserController {
     UserService userService;
     @Autowired
     JwtService jwtService;
+    @Autowired
+    InvitationService invitationService;
+
+    @PostMapping("/user/invite")
+    public ResponseEntity<?> sendInvite(@RequestBody Map<String, String> request,@AuthenticationPrincipal Principal principal) {
+
+        if (principal == null || principal.getName() == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
+        System.out.println(principal.toString() + "  " + principal.getName());
+        System.out.println(request.toString());
+        invitationService.sendInvite(principal.getName(), request.get("email"));
+        return ResponseEntity.accepted().body(Map.of("message", "Invitation email sent"));
+    }
     @GetMapping("/health-check")
     public String healthCheck(){
         return "Success controllers active";

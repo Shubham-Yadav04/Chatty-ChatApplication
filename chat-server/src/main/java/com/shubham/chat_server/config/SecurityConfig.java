@@ -13,10 +13,14 @@ import org.springframework.security.config.annotation.authentication.configurati
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.AuthenticationEntryPoint;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -46,6 +50,18 @@ public String Frontend_URI;
                         .requestMatchers("/login/auth","/health-check").permitAll()
                         .anyRequest().authenticated()
                 )
+                .exceptionHandling(exceptions -> {
+                    AuthenticationEntryPoint apiEntryPoint = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
+                    exceptions
+                            .defaultAuthenticationEntryPointFor(
+                                    apiEntryPoint,
+                                    new AntPathRequestMatcher("/user/invite", "POST")
+                            )
+                            .defaultAuthenticationEntryPointFor(
+                                    apiEntryPoint,
+                                    new AntPathRequestMatcher("/invites/**", "POST")
+                            );
+                })
                 .formLogin(login->login.disable())
                 .oauth2Login(oauth -> oauth.successHandler(jwtAuthenticationSuccessHandler)
                         .failureUrl(Frontend_URI+"login")

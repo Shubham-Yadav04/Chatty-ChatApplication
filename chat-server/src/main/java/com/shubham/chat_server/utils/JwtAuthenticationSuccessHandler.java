@@ -91,7 +91,9 @@ User createdUser=userService.createUser(user);
     response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
     response.addHeader(HttpHeaders.SET_COOKIE, authenticatedCookie.toString());
     response.addHeader(HttpHeaders.SET_COOKIE, userIdCookie.toString());
-response.sendRedirect(Frontend_URI+"home");
+response.sendRedirect(Frontend_URI.endsWith("/")
+        ? Frontend_URI + "home"
+        : Frontend_URI + "/home");
 
     }
 }
