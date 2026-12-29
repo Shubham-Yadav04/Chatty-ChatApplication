@@ -3,7 +3,7 @@ import ChatSection from './ChatSection/ChatSection'
 import ChatList from './ChatList'
 import Suggestion from './Suggestion'
 import UserProfileDashboard from './dashbaord/UserProfileDashBoard'
-import { MessageCircle, UserRound, UsersRound, LogOut, Sparkles, MailPlus } from 'lucide-react'
+import { MessageCircle, UserRound, UsersRound, LogOut, Sparkles, MailPlus, Moon, Sun } from 'lucide-react'
 import { setUser, setCurrentChatRoom, setIsChatOpened } from '../utils/UserRedux/UserSlice'
 import { useWebSocket } from '../utils/WebSocketContext'
 import { useDispatch, useSelector } from 'react-redux'
@@ -23,7 +23,15 @@ const sections = [
 
 function Home() {
   const [loading, setLoading] = useState(true)
-  const [sectionValue, setSectionValue] = useState(1)
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = window.localStorage.getItem('chatty.theme')
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme
+    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  })
+  const [sectionValue, setSectionValue] = useState(() => {
+    const requestedSection = Number(new URLSearchParams(window.location.search).get('section'))
+    return sections.some((section) => section.id === requestedSection) ? requestedSection : 1
+  })
   const dispatch = useDispatch()
   const location = useLocation()
   const navigate = useNavigate()
@@ -32,6 +40,12 @@ function Home() {
   const isChatOpened = useSelector((state) => state.user.isChatOpened)
   const user = useSelector((state) => state.user.user)
   const { disconnectWebSocket } = useWebSocket()
+  const ThemeIcon = theme === 'dark' ? Sun : Moon
+
+  useEffect(() => {
+    window.localStorage.setItem('chatty.theme', theme)
+    document.documentElement.dataset.theme = theme
+  }, [theme])
 
   useEffect(() => {
     if (user) setLoading(false)
@@ -63,7 +77,7 @@ function Home() {
 
   if (!user || loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#08090d] text-sm text-slate-400">
+      <main data-theme={theme} className="workspace-shell flex min-h-screen items-center justify-center text-sm text-slate-400">
         {!user ? 'Sign in to open your conversations.' : 'Getting your conversations ready…'}
       </main>
     )
@@ -83,7 +97,7 @@ function Home() {
   }
 
   return (
-    <main className="relative flex h-dvh min-h-[560px] overflow-hidden bg-[#090a0f] text-slate-100">
+    <main data-theme={theme} className="workspace-shell relative flex h-dvh min-h-[560px] overflow-hidden text-slate-100">
       <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-[-15rem] h-[32rem] w-[32rem] rounded-full bg-violet-600/[0.09] blur-[120px]" />
       <div aria-hidden="true" className="pointer-events-none absolute bottom-[-18rem] right-[-8rem] h-[34rem] w-[34rem] rounded-full bg-sky-500/[0.07] blur-[130px]" />
 
@@ -113,6 +127,14 @@ function Home() {
           ))}
         </nav>
         <div className="flex flex-col items-center gap-3">
+          <button
+            type="button"
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+            onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+            className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-500 transition hover:bg-white/[0.06] hover:text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300"
+          >
+            <ThemeIcon size={18} />
+          </button>
           <div className="h-9 w-9 overflow-hidden rounded-full border border-white/10 bg-white/[0.06]">
             {user.profilePic ? (
               <img src={user.profilePic} alt="" className="h-full w-full object-cover" />
@@ -168,10 +190,13 @@ function Home() {
           </Motion.div>
         </div>
 
-        <ChatSection />
+        <ChatSection
+          theme={theme}
+          onToggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+        />
       </section>
 
-      <nav aria-label="Mobile workspace sections" className={`${isChatOpened ? 'hidden' : 'fixed'} bottom-0 left-0 right-0 z-30 flex h-[68px] items-center justify-around border-t border-white/[0.08] bg-[#0c0d13]/95 px-3 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden`}>
+      <nav aria-label="Mobile workspace sections" className={`${isChatOpened ? 'hidden' : 'fixed'} bottom-0 left-0 right-0 z-30 flex h-[68px] items-center justify-around border-t border-white/[0.08] bg-[#0c0d13]/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden`}>
         {sections.map((section) => (
           <button
             key={section.id}
@@ -179,7 +204,7 @@ function Home() {
             onClick={() => setSectionValue(section.id)}
             aria-label={section.label}
             aria-current={sectionValue === section.id ? 'page' : undefined}
-            className={`flex min-w-[72px] flex-col items-center justify-center gap-1.5 text-[10px] font-medium transition ${
+            className={`flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 text-[10px] font-medium transition ${
               sectionValue === section.id ? 'text-violet-200' : 'text-slate-500'
             }`}
           >
@@ -191,9 +216,17 @@ function Home() {
           type="button"
           aria-label="Sign out"
           onClick={handleLogout}
-          className="flex min-w-[60px] flex-col items-center justify-center gap-1.5 text-[10px] font-medium text-slate-500 transition hover:text-rose-200"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 text-[10px] font-medium text-slate-500 transition hover:text-rose-200"
         >
           <LogOut size={18} /> Sign out
+        </button>
+        <button
+          type="button"
+          aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+          onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5 text-[10px] font-medium text-slate-500 transition hover:text-violet-200"
+        >
+          <ThemeIcon size={18} /> Theme
         </button>
       </nav>
     </main>

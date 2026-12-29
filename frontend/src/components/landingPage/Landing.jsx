@@ -1,24 +1,34 @@
-import React from 'react'
+import { useEffect, useState } from 'react'
 import HeroSection from './Hero/HeroSection'
 import Navbar from '../NavBar/Navbar'
 import Info from './Info/Info'
 import Footer from './footer/Footer'
 import DummyChat from './DummyChat/DummyChat'
-// import {useNavigate} from "react-router-dom"
+import './landingPage.css'
+
 function Landing() {
-    // const navigate= useNavigate();
-//     const handleClick=()=>{
-// console.log("login button clicked ")
-// navigate("/signup/login");
-//     }
+  const [theme, setTheme] = useState(() => {
+    const savedTheme = window.localStorage.getItem('chatty.theme')
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme
+    return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+  })
+
+  useEffect(() => {
+    window.localStorage.setItem('chatty.theme', theme)
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+
   return (
-    <div className="h-fit w-full flex-col items-center neon:bg-primary dark:bg-[#000]">
-        <Navbar/>
-        <HeroSection/>
-        <DummyChat/>
-    <Info/>
-    <Footer/>
-    </div>
+    <main className="landing-shell" data-theme={theme}>
+      <Navbar
+        theme={theme}
+        onToggleTheme={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+      />
+      <HeroSection />
+      <DummyChat />
+      <Info />
+      <Footer />
+    </main>
   )
 }
 

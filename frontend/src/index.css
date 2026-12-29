@@ -36,7 +36,90 @@ textarea {
 }
 
 .font-display {
-  font-family: 'Manrope', sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Manrope', sans-serif;
+}
+
+.workspace-shell {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(139, 92, 246, 0.13), transparent 34%),
+    radial-gradient(ellipse at 92% 100%, rgba(56, 189, 248, 0.1), transparent 36%),
+    linear-gradient(135deg, #090a0f, #10111a 55%, #0c1118);
+}
+
+.workspace-shell[data-theme="light"] {
+  color-scheme: light;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(167, 139, 250, 0.16), transparent 36%),
+    radial-gradient(ellipse at 92% 100%, rgba(125, 211, 252, 0.16), transparent 38%),
+    linear-gradient(135deg, #f8f9fc, #eef2f8 58%, #f6f4fb);
+  color: #1e293b;
+}
+
+.workspace-shell[data-theme="light"] [class*="border-white"] {
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+.workspace-shell[data-theme="light"] [class*="bg-white/"] {
+  background-color: rgba(100, 116, 139, 0.06) !important;
+}
+
+.workspace-shell[data-theme="light"] [class~="bg-[#08090d]"],
+.workspace-shell[data-theme="light"] [class~="bg-[#090a0f]"],
+.workspace-shell[data-theme="light"] [class~="bg-[#0b0c11]/80"],
+.workspace-shell[data-theme="light"] [class~="bg-[#0c0d13]/95"],
+.workspace-shell[data-theme="light"] [class~="bg-[#0d0e14]/75"],
+.workspace-shell[data-theme="light"] [class~="bg-[#101117]/75"],
+.workspace-shell[data-theme="light"] [class~="bg-[#101117]/55"] {
+  background-color: rgba(255, 255, 255, 0.78) !important;
+}
+
+.workspace-shell[data-theme="light"] [class~="bg-[#171820]"],
+.workspace-shell[data-theme="light"] [class~="bg-[#181920]/95"],
+.workspace-shell[data-theme="light"] [class~="bg-[#191a22]"] {
+  background-color: #fff !important;
+}
+
+.workspace-shell[data-theme="light"] [class~="text-white"],
+.workspace-shell[data-theme="light"] [class~="text-slate-100"] {
+  color: #1e293b !important;
+}
+
+.workspace-shell[data-theme="light"] [class~="text-slate-200"] {
+  color: #334155 !important;
+}
+
+.workspace-shell[data-theme="light"] [class~="text-slate-300"],
+.workspace-shell[data-theme="light"] [class~="text-slate-400"],
+.workspace-shell[data-theme="light"] [class~="text-slate-500"],
+.workspace-shell[data-theme="light"] [class~="text-slate-600"] {
+  color: #64748b !important;
+}
+
+.workspace-shell[data-theme="light"] [class~="text-violet-100"] {
+  color: #6d28d9 !important;
+}
+
+.workspace-shell[data-theme="light"] [class*="text-violet-200"],
+.workspace-shell[data-theme="light"] [class*="text-violet-300"] {
+  color: #6d28d9 !important;
+}
+
+.workspace-shell[data-theme="light"] [class*="text-sky-200"],
+.workspace-shell[data-theme="light"] [class*="text-sky-300"] {
+  color: #0369a1 !important;
+}
+
+.workspace-shell[data-theme="light"] [class*="text-emerald-200"],
+.workspace-shell[data-theme="light"] [class*="text-emerald-300"] {
+  color: #047857 !important;
+}
+
+.workspace-shell[data-theme="light"] [class*="text-amber-200"] {
+  color: #92400e !important;
+}
+
+.workspace-shell[data-theme="light"] [class*="text-rose-200"] {
+  color: #be123c !important;
 }
 
 .chat-scroll::-webkit-scrollbar {

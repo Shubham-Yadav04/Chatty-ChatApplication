@@ -13,7 +13,9 @@ import {
   ShieldCheck,
   Smile,
   Sparkles,
+  Sun,
   UserRound,
+  Moon,
 } from 'lucide-react'
 import { useCurrentChat } from '../../utils/CurrentChatContext'
 import { setCurrentChatRoom, setIsChatOpened } from '../../utils/UserRedux/UserSlice.jsx'
@@ -35,7 +37,7 @@ function Avatar({ profile, size = 'h-11 w-11' }) {
   )
 }
 
-function ChatSection() {
+function ChatSection({ theme, onToggleTheme }) {
   const [message, setMessage] = useState('')
   const [isMenuClicked, setIsMenuClicked] = useState(false)
   const [emojiSelected, setEmojiSelected] = useState(false)
@@ -46,6 +48,7 @@ function ChatSection() {
   const dispatch = useDispatch()
   const { stompClient, connected } = useWebSocket()
   const isSelfChat = receiverProfile?.isSelfChat || receiverProfile?.userId === user?.userId
+  const ThemeIcon = theme === 'dark' ? Sun : Moon
 
   const handleSendMessage = async (event) => {
     event?.preventDefault()
@@ -171,6 +174,14 @@ function ChatSection() {
                 <span className={`h-1.5 w-1.5 rounded-full ${connected ? 'bg-emerald-300' : 'bg-amber-300'}`} />
                 {connected ? 'Live connection' : 'Reconnecting'}
               </span>
+              <button
+                type="button"
+                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                onClick={onToggleTheme}
+                className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition hover:bg-white/[0.06] hover:text-violet-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 md:hidden"
+              >
+                <ThemeIcon size={18} />
+              </button>
               <div className="relative">
                 <button
                   type="button"
@@ -238,7 +249,7 @@ function ChatSection() {
                     <EmojiPicker
                       height={350}
                       onEmojiClick={(emoji) => setMessage((current) => current + emoji.emoji)}
-                      theme="dark"
+                      theme={theme}
                     />
                   </div>
                 )}

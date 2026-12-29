@@ -6,7 +6,7 @@ const initialChatMessages = [
   { id: 2, text: "Good, actually. I’ve been meaning to catch up.", sender: "user", time: "10:01 AM", avatar: "ME" },
   { id: 3, text: "We should make some time this week.", sender: "other", time: "10:02 AM", avatar: "AJ" },
   { id: 4, text: "I’d like that. Coffee on Thursday?", sender: "user", time: "10:04 AM", avatar: "ME" },
-  { id: 5, text: "It’s a plan ☕", sender: "other", time: "10:05 AM", avatar: "AJ" }
+  { id: 5, text: "It’s a plan. See you then.", sender: "other", time: "10:05 AM", avatar: "AJ" }
 ];
 
 export default function DummyChat() {
@@ -48,11 +48,11 @@ export default function DummyChat() {
   if (!mounted) return null;
 
   return (
-    <section className="relative flex h-fit w-full flex-col items-center justify-center overflow-hidden bg-[#08090d] px-4 py-16">
+    <section className="landing-demo relative flex h-fit w-full flex-col items-center justify-center overflow-hidden px-4 py-16">
       <div aria-hidden="true" className="pointer-events-none absolute -top-32 left-1/2 h-80 w-80 -translate-x-1/2 rounded-full bg-violet-500/[0.07] blur-[110px]" />
       <div className="relative z-10 mb-5 text-center">
         <p className="text-[10px] font-semibold uppercase tracking-[0.24em] text-violet-200/70">A conversation, not a feed</p>
-        <h2 className="mt-2 font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">The little moments deserve a place.</h2>
+        <h2 className="landing-demo-heading mt-2 font-display text-2xl font-bold tracking-tight sm:text-3xl">The little moments deserve a place.</h2>
         <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">Try the sample conversation below. The best chats are often just a hello away.</p>
       </div>
 
@@ -87,7 +87,7 @@ export default function DummyChat() {
               {msg.file ? (
                 <div className="flex items-center gap-3 bg-neutral-800/20 p-3 rounded-xl ">
                     <div className="w-10 h-10 bg-neutral-700/80 rounded-lg flex items-center justify-center text-lg shadow-inner">
-                        📁
+                        ZIP
                     </div>
                     <div className="flex flex-col">
                         <span className="text-sm font-semibold text-white tracking-wide">Project_Assets.zip</span>
