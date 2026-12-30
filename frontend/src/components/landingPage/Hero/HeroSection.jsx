@@ -65,7 +65,7 @@ function HeroSection() {
           <div className="mt-8 flex flex-col items-start gap-3 sm:flex-row">
             <button
               type="button"
-              onClick={beginOAuthLogin}
+              onClick={() => beginOAuthLogin()}
               className="landing-primary-cta group inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition hover:-translate-y-0.5"
             >
               Start a conversation

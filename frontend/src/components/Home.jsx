@@ -165,7 +165,7 @@ function Home() {
             isChatOpened ? 'hidden md:flex' : 'flex w-full'
           }`}
         >
-          <header className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
+          <header className="flex items-center justify-between border-b border-white/[0.07] px-5 pt-5 pb-4">
             <div className="flex items-center gap-3">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-300/10 text-violet-200 md:hidden">
                 <ActiveIcon size={18} />
@@ -175,9 +175,6 @@ function Home() {
                 <p className="mt-0.5 text-[11px] text-slate-500">A calm corner of your day</p>
               </div>
             </div>
-            <span className="hidden items-center gap-1.5 rounded-full border border-white/[0.07] bg-white/[0.025] px-2.5 py-1.5 text-[10px] font-medium text-slate-500 lg:inline-flex">
-              <Sparkles size={11} className="text-violet-300" /> Chatty space
-            </span>
           </header>
           <Motion.div
             key={sectionValue}

@@ -58,7 +58,7 @@ export default function InvitePage() {
             </p>
             <button
               type="button"
-              onClick={beginOAuthLogin}
+              onClick={() => beginOAuthLogin()}
               className="mt-6 min-h-11 rounded-xl bg-violet-300 px-5 text-sm font-bold text-[#17131e] transition hover:bg-violet-200"
             >
               Sign in with Google

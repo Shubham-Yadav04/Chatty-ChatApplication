@@ -22,20 +22,7 @@ import { setCurrentChatRoom, setIsChatOpened } from '../../utils/UserRedux/UserS
 import { useWebSocket } from '../../utils/WebSocketContext'
 import TypingStatus from './TypingStatus'
 import ChatMessages from './ChatMessages'
-
-function Avatar({ profile, size = 'h-11 w-11' }) {
-  const initial = profile?.username?.[0]?.toUpperCase() ?? '?'
-  return (
-    <div className={`${size} relative shrink-0 overflow-hidden rounded-full border border-white/10 bg-gradient-to-br from-violet-300/30 to-indigo-400/20`}>
-      {profile?.profilePic ? (
-        <img src={profile.profilePic} alt="" className="h-full w-full object-cover" />
-      ) : (
-        <span className="flex h-full w-full items-center justify-center font-display text-sm font-bold text-violet-100">{initial}</span>
-      )}
-      <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#111218] bg-emerald-400" />
-    </div>
-  )
-}
+import Avatar from './Avatar.jsx'
 
 function ChatSection({ theme, onToggleTheme }) {
   const [message, setMessage] = useState('')
@@ -134,7 +121,7 @@ function ChatSection({ theme, onToggleTheme }) {
 
       {receiverProfile ? (
         <div className="relative flex h-full min-h-0 flex-col">
-          <header className="relative z-20 flex h-[76px] shrink-0 items-center justify-between border-b border-white/[0.07] bg-[#101117]/75 px-4 backdrop-blur-xl sm:px-7">
+          <div className="relative z-20 flex h-[76px] shrink-0 items-center justify-between border-b border-white/[0.07] bg-[#101117]/75 px-4 backdrop-blur-xl sm:px-7">
             <div className="flex min-w-0 items-center gap-3">
               <button
                 type="button"
@@ -147,7 +134,7 @@ function ChatSection({ theme, onToggleTheme }) {
               <Avatar profile={receiverProfile} />
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <h1 className="truncate text-sm font-semibold text-slate-100">{isSelfChat ? 'My notes' : receiverProfile.username}</h1>
+                  <h1 className="truncate text-sm font-semibold text-slate-100">{isSelfChat ? 'My Self' : receiverProfile.username}</h1>
                   {isSelfChat && <span className="rounded-full border border-violet-200/10 bg-violet-200/[0.07] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-violet-200">Only you</span>}
                 </div>
                 <div className="mt-1 flex items-center gap-1.5">
@@ -156,24 +143,24 @@ function ChatSection({ theme, onToggleTheme }) {
                   ) : (
                     <span className="text-[11px] text-slate-500">{isSelfChat ? 'A private place for thoughts' : 'Start a new conversation'}</span>
                   )}
-                  {!isSelfChat && receiverProfile.roomId && typers.length === 0 && (
+                  {/* {!isSelfChat && receiverProfile.roomId && typers.length === 0 && (
                     <span className="inline-flex items-center gap-1 text-[10px] text-slate-500">
                       <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Available
                     </span>
-                  )}
+                  )} */}
                 </div>
               </div>
             </div>
 
             <div className="flex items-center gap-1">
-              <span className={`mr-2 hidden items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10px] sm:inline-flex ${
+              {/* <span className={`mr-2 hidden items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10px] sm:inline-flex ${
                 connected
                   ? 'border-emerald-300/10 bg-emerald-300/[0.05] text-emerald-200/80'
                   : 'border-amber-300/10 bg-amber-300/[0.05] text-amber-200/80'
               }`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${connected ? 'bg-emerald-300' : 'bg-amber-300'}`} />
                 {connected ? 'Live connection' : 'Reconnecting'}
-              </span>
+              </span> */}
               <button
                 type="button"
                 aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
@@ -212,22 +199,17 @@ function ChatSection({ theme, onToggleTheme }) {
                         <UserRound size={14} /> {isSelfChat ? 'Personal space' : 'Contact details'}
                       </button>
                       <div className="my-1 border-t border-white/[0.07]" />
-                      <p className="flex items-center gap-2 px-3 py-2 text-[10px] leading-4 text-slate-500">
-                        <ShieldCheck size={13} className="shrink-0 text-emerald-300/70" />
-                        {isSelfChat ? 'Only you can see these notes.' : 'A space for a thoughtful conversation.'}
-                      </p>
                     </Motion.div>
                   )}
                 </AnimatePresence>
               </div>
             </div>
-          </header>
+          </div>
 
           <div className="relative min-h-0 flex-1">
             <ChatMessages />
           </div>
-
-          <footer className="relative z-10 shrink-0 border-t border-white/[0.06] bg-[#101117]/55 px-3 py-3 backdrop-blur-xl sm:px-6 sm:py-4">
+          <div className="relative z-10 shrink-0 border-t border-white/[0.06] bg-[#101117]/55 px-3 py-3 backdrop-blur-xl sm:px-6 sm:py-4">
             {sendError && (
               <p role="alert" className="mx-auto mb-2 max-w-4xl rounded-xl border border-rose-300/15 bg-rose-300/[0.06] px-3 py-2 text-xs text-rose-200">
                 {sendError}
@@ -256,7 +238,7 @@ function ChatSection({ theme, onToggleTheme }) {
               </div>
               <textarea
                 aria-label="Write a message"
-                className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-2.5 text-sm leading-5 text-slate-100 outline-none placeholder:text-slate-600"
+                className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-2 py-1 text-sm leading-5 text-slate-100 outline-none placeholder:text-slate-600 scrollbar-hidden"
                 placeholder={isSelfChat ? 'Leave a note for yourself…' : 'Write something thoughtful…'}
                 value={message}
                 rows={1}
@@ -268,9 +250,6 @@ function ChatSection({ theme, onToggleTheme }) {
                   }
                 }}
               />
-              <span className="hidden items-center gap-1 pr-1 text-[10px] text-slate-600 lg:flex">
-                Shift + Enter for a new line <ChevronDown size={12} />
-              </span>
               <button
                 type="submit"
                 aria-label="Send message"
@@ -280,10 +259,7 @@ function ChatSection({ theme, onToggleTheme }) {
                 <Send size={16} className="translate-x-[-1px]" />
               </button>
             </form>
-            <p className="mx-auto mt-2 hidden max-w-4xl items-center justify-center gap-1.5 text-[10px] text-slate-600 sm:flex">
-              <Check size={11} className="text-emerald-300/70" /> A little space for words that matter
-            </p>
-          </footer>
+          </div>
         </div>
       ) : (
         <div className="relative flex h-full flex-1 flex-col items-center justify-center overflow-hidden px-6 text-center">
@@ -301,9 +277,6 @@ function ChatSection({ theme, onToggleTheme }) {
           >
             <span className="mb-6 flex h-16 w-16 items-center justify-center rounded-[1.4rem] border border-violet-200/10 bg-violet-200/[0.06] text-violet-200 shadow-[0_12px_60px_rgba(139,92,246,0.12)]">
               <MessageCircle size={27} strokeWidth={1.5} />
-            </span>
-            <span className="mb-3 inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-violet-200/70">
-              <Sparkles size={12} /> Make room for connection
             </span>
             <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-3xl">Good conversations start small.</h1>
             <p className="mt-3 max-w-sm text-sm leading-6 text-slate-500">

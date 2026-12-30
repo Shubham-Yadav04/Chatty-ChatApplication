@@ -35,7 +35,7 @@ function Navbar({ theme, onToggleTheme }) {
           >
             <ThemeIcon size={17} />
           </button>
-          <button type="button" onClick={beginOAuthLogin} className="landing-nav-cta group flex min-h-10 items-center gap-2 rounded-xl px-3 text-xs font-bold transition sm:px-4 sm:text-sm">
+          <button type="button" onClick={() => beginOAuthLogin()} className="landing-nav-cta group flex min-h-10 items-center gap-2 rounded-xl px-3 text-xs font-bold transition sm:px-4 sm:text-sm">
             Get started
             <ArrowUpRight size={15} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </button>

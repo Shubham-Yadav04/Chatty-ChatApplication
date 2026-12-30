@@ -1,8 +1,9 @@
 import React from 'react'
-import { UserRound } from 'lucide-react'
+
 import { useDispatch } from 'react-redux'
 import { setCurrentChatRoom, setIsChatOpened } from '../utils/UserRedux/UserSlice.jsx'
 import { useCurrentChat } from '../utils/CurrentChatContext.jsx'
+import Avatar from './ChatSection/Avatar.jsx'
 
 function Profiles(props) {
   const { setReceiverProfile } = useCurrentChat()
@@ -25,13 +26,12 @@ function Profiles(props) {
         isSelfChat ? 'border-violet-200/15 bg-violet-200/[0.08]' : 'border-white/[0.08] bg-white/[0.04]'
       }`}>
         {props.profilePic ? (
-          <img src={props.profilePic} alt="" className="h-full w-full object-cover" />
+          <Avatar profile={{ username: props.username, profilePic: props.profilePic }} size="h-11 w-11" />
         ) : (
           <span className={`font-display text-sm font-bold ${isSelfChat ? 'text-violet-200' : 'text-slate-400'}`}>
             {isSelfChat ? <UserRound size={18} /> : (props.username?.[0]?.toUpperCase() ?? '?')}
           </span>
         )}
-        {isSelfChat && <span className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#12131a] bg-violet-300" />}
       </span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center justify-between gap-2">

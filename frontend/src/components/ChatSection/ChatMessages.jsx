@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import axios from 'axios'
 import { Check, CheckCheck, MessageCircle, Sparkles } from 'lucide-react'
-
+import Avatar from './Avatar.jsx'
 function MessageStatus({ status }) {
   if (status === 'SEEN') {
     return <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#4c1d95]"><CheckCheck size={12} /> Seen</span>
@@ -137,13 +137,6 @@ function ChatMessages() {
   return (
     <div className="chat-scroll h-full overflow-y-auto px-4 py-6 sm:px-8 sm:py-8">
       <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col">
-        <div className="mb-7 flex justify-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.025] px-3 py-1.5 text-[10px] text-slate-500">
-            <Sparkles size={11} className="text-violet-300/70" />
-            {isSelfChat ? 'A private space for your thoughts' : 'This is the beginning of a good conversation'}
-          </div>
-        </div>
-
         {sortedMessages.length > 0 ? (
           <div className="flex flex-col gap-5">
             {sortedMessages.map((message, index) => {
@@ -160,9 +153,7 @@ function ChatMessages() {
                 >
                   <div className={`flex max-w-[88%] items-end gap-2.5 sm:max-w-[72%] ${isOwnMessage ? 'flex-row-reverse' : ''}`}>
                     {!isOwnMessage && (
-                      <div className={`mb-5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[10px] font-semibold text-slate-300 ${showSender ? 'opacity-100' : 'opacity-0'}`}>
-                        {message.senderName?.[0]?.toUpperCase() ?? '?'}
-                      </div>
+                    <Avatar profile={{ username: message.senderName, profilePic: message.senderProfilePic }} size="h-8 w-8" />
                     )}
                     <div className={`flex min-w-0 flex-col ${isOwnMessage ? 'items-end' : 'items-start'}`}>
                       {showSender && !isSelfChat && (
@@ -170,13 +161,13 @@ function ChatMessages() {
                           {isOwnMessage ? 'You' : message.senderName}
                         </span>
                       )}
-                      <div className={`rounded-2xl px-4 py-3 shadow-sm ${
+                      <div className={`rounded-xl px-4 py-2 shadow-sm ${
                         isOwnMessage
                           ? 'rounded-br-md bg-violet-300 text-[#211b2b] shadow-violet-950/10'
                           : 'rounded-bl-md border border-white/[0.07] bg-[#191a22] text-slate-200'
                       }`}>
                         <p className="whitespace-pre-wrap break-words text-[13px] leading-[1.65] sm:text-sm">{message.content}</p>
-                        <div className={`mt-2 flex items-center justify-end gap-2 ${isOwnMessage ? '' : 'text-slate-500'}`}>
+                        <div className={`mt-1 flex items-center justify-end gap-2 ${isOwnMessage ? '' : 'text-slate-500'}`}>
                           <span className={`text-[10px] ${isOwnMessage ? 'text-[#35264f]/80' : 'text-slate-400'}`}>
                             {messageTime}
                           </span>
